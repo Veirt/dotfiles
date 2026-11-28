@@ -46,7 +46,7 @@ uv = "0.13.10"
 
 # Development CLIs are managed by mise's npm backend (embedded aube by default).
 "npm:@charmland/crush" = { version = "0.103.0", trust_policy_excludes = ["@charmland/crush@0.98.1"] }
-"npm:@earendil-works/pi-coding-agent" = "1.6.1"
+"npm:@earendil-works/pi-coding-agent" = "1.7.0"
 "npm:@oh-my-pi/pi-coding-agent" = "19.2.1"
 "npm:cline" = "3.0.76"
 "npm:command-code" = "1.93.4"

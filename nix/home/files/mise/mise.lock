@@ -1050,10 +1050,10 @@ specifiers = ["0.103.0"]
 trust_policy_excludes = '["@charmland/crush@0.98.1"]'
 
 [[tools."npm:@earendil-works/pi-coding-agent"]]
-version = "1.6.1"
-aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.6.1", digest = "sha256:1708307fe28bea937c2805e4d96e05a000604f56257ae8c66a98ea1cff18ca4a" }
+version = "1.7.0"
+aube = { path = ".mise/locks/npm-earendil-works-pi-coding-agent/1.7.0", digest = "sha256:6c9c626ee52626b4fc6dcef9740f95ed491717ccc814d37806432397c52d2b25" }
 backend = "npm:@earendil-works/pi-coding-agent"
-specifiers = ["1.6.1"]
+specifiers = ["1.7.0"]
 
 [[tools."npm:@oh-my-pi/pi-coding-agent"]]
 version = "19.2.1"
