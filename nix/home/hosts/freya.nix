@@ -84,7 +84,16 @@ in
 
   xdg.configFile."freya/login.sh".source = ../files/freya/login.sh;
 
+  xdg.mimeApps.defaultApplications = lib.genAttrs [
+    "text/html"
+    "x-scheme-handler/http"
+    "x-scheme-handler/https"
+    "x-scheme-handler/about"
+    "x-scheme-handler/unknown"
+  ] (_: lib.mkForce [ "google-chrome.desktop" ]);
+
   home.sessionVariables = {
+    BROWSER = lib.mkForce "google-chrome-stable";
     # The eDP panel is wired to the Intel UHD 630; VA-API must use iHD.
     LIBVA_DRIVER_NAME = "iHD";
     DEBUGINFOD_URLS = "https://debuginfod.gentoo.org";
