@@ -7,11 +7,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795780637,
-        "narHash": "sha256-3RYtOu6xKpO/gkgvLbDmOi/7w1RV6R0+ZH/Z1CvyLoM=",
+        "lastModified": 1795903975,
+        "narHash": "sha256-HgLrSUe9BrBlHFl2rpR0SICxy264f7SNpmxIv7kH6nk=",
         "owner": "kem-a",
         "repo": "AppManager",
-        "rev": "2e8ea40003bcabf01ad9a8e74755143fc508e1fc",
+        "rev": "5f58fc39175ae396cafc376e5b86f90a6666f873",
         "type": "github"
       },
       "original": {
@@ -79,11 +79,11 @@
     },
     "nixpkgs-unstable": {
       "locked": {
-        "lastModified": 1795234589,
-        "narHash": "sha256-f/VVvxf5RsQgWVhUtefoca5ktVg0DA2bnkMOcmSnozo=",
+        "lastModified": 1795761588,
+        "narHash": "sha256-lyvlcjA/bJySrgwKiEoIYFNkDJM6aOck6/9gGRm9He4=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "2786a2a72088ecf32aea5b3ec52099e6a7cff78f",
+        "rev": "78cc855faf4382e44b781c23bf9f456b924ef0e2",
         "type": "github"
       },
       "original": {
