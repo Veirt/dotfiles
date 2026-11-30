@@ -84,6 +84,39 @@ in
 
   xdg.configFile."freya/login.sh".source = ../files/freya/login.sh;
 
+  # Gentoo's Chrome launcher does not read chrome-flags.conf.
+  xdg.configFile."chrome-flags.conf".enable = false;
+  home.file.".local/bin/google-chrome-stable" = {
+    executable = true;
+    text = ''
+      #!/bin/sh
+      export LIBVA_DRIVER_NAME=iHD
+      exec /usr/bin/google-chrome-stable --ozone-platform=wayland "$@"
+    '';
+  };
+
+  xdg.desktopEntries.google-chrome = let
+    chrome = "${config.home.homeDirectory}/.local/bin/google-chrome-stable";
+  in {
+    name = "Google Chrome";
+    genericName = "Web Browser";
+    exec = "${chrome} %U";
+    icon = "google-chrome";
+    categories = [ "Network" "WebBrowser" ];
+    startupNotify = true;
+    settings.StartupWMClass = "google-chrome";
+    mimeType = [
+      "application/pdf" "application/rdf+xml" "application/rss+xml"
+      "application/xhtml+xml" "application/xhtml_xml" "application/xml"
+      "image/gif" "image/jpeg" "image/png" "image/webp" "text/html" "text/xml"
+      "x-scheme-handler/http" "x-scheme-handler/https" "x-scheme-handler/google-chrome"
+    ];
+    actions = {
+      new-window = { name = "New Window"; exec = "${chrome}"; };
+      new-private-window = { name = "New Incognito Window"; exec = "${chrome} --incognito"; };
+    };
+  };
+
   xdg.mimeApps.defaultApplications = lib.genAttrs [
     "text/html"
     "x-scheme-handler/http"
