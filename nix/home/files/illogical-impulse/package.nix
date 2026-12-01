@@ -14,7 +14,14 @@ pkgsUnstable.writeShellApplication {
   name = "mango-ii";
   runtimeInputs = with pkgsUnstable; [ quickshell cava curl brightnessctl wireplumber networkmanager ddcutil ];
   text = ''
-    export QS_CONFIG_PATH=${./ii}/shell.qml
+    live_shell="''${DOTFILES_DIR:-$HOME/.dotfiles}/nix/home/files/illogical-impulse/ii/shell.qml"
+    if [ -z "''${QS_CONFIG_PATH:-}" ]; then
+      if [ -f "$live_shell" ]; then
+        export QS_CONFIG_PATH="$live_shell"
+      else
+        export QS_CONFIG_PATH=${./ii}/shell.qml
+      fi
+    fi
     export QML2_IMPORT_PATH="${lib.makeSearchPath "lib/qt-6/qml" qmlImports}''${QML2_IMPORT_PATH:+:$QML2_IMPORT_PATH}"
     export II_MATERIAL_SYMBOLS=${lib.escapeShellArg symbols}
     export LIBGL_DRIVERS_PATH=${mesa}/lib/dri

@@ -164,7 +164,12 @@ Item {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
+                    editing: root.editing
+                    renderMarkdown: root.renderMarkdown
+                    enableMouseSelection: root.enableMouseSelection
                     segmentContent: root.segmentContent
+                    messageData: root.messageData
+                    done: root.done
                 }
             }
         }

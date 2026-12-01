@@ -19,7 +19,7 @@ ColumnLayout {
     property bool enableMouseSelection: false
     property var segmentContent: ({})
     property var messageData: {}
-    property bool done: true
+    property bool done: false
     property bool forceDisableChunkSplitting: false
 
     property list<string> renderedLatexHashes: []
@@ -42,6 +42,7 @@ ColumnLayout {
     }
 
     function renderLatex() {
+        if (typeof segmentContent !== "string" || segmentContent.length === 0) return;
         // Regex for $...$, $$...$$, \[...\]
         // Note: This is a simple approach and may need refinement for edge cases
         let regex = /(\$\$([\s\S]+?)\$\$)|(\$([^\$]+?)\$)|(\\\[((?:.|\n)+?)\\\])|(\\\(([\s\S]+?)\\\))/g;
@@ -84,7 +85,7 @@ ColumnLayout {
     onSegmentContentChanged: {
         // console.log("Segment content changed: " + segmentContent);
         renderedSegmentContent = segmentContent;
-        if (!root.editing && segmentContent) {
+        if (!root.editing && root.done && typeof segmentContent === "string" && segmentContent.length > 0) {
             root.renderLatex();
         }
     }
@@ -108,48 +109,68 @@ ColumnLayout {
         }
     }
 
+    function syncLines() {
+        const nextLines = root.fadeChunkSplitting
+            ? root.shownText.split(/\n\n(?= {0,2})|\n(?= {0,2}[-\*])/g).filter(line => line.trim() !== "")
+            : [root.shownText];
+        for (let i = 0; i < nextLines.length; i++) {
+            if (i < linesModel.count) {
+                if (linesModel.get(i).lineText !== nextLines[i]) {
+                    linesModel.setProperty(i, "lineText", nextLines[i]);
+                }
+            } else {
+                linesModel.append({ lineText: nextLines[i] });
+            }
+        }
+        while (linesModel.count > nextLines.length) {
+            linesModel.remove(linesModel.count - 1);
+        }
+        while (textLinesRepeater.textLineOpacities.length < linesModel.count) {
+            textLinesRepeater.textLineOpacities.push((root.messageData?.done ?? true) ? 1 : 0);
+        }
+        for (let i = 0; i < linesModel.count - 1; i++) {
+            if (textLinesRepeater.textLineOpacities[i] !== 1) {
+                textLinesRepeater.textLineOpacities[i] = 1;
+            }
+        }
+    }
+
+    onShownTextChanged: syncLines()
+    onFadeChunkSplittingChanged: syncLines()
+    Component.onCompleted: syncLines()
+
     spacing: 6
     Repeater {
         id: textLinesRepeater
         property list<real> textLineOpacities: []
-        model: ScriptModel {
-            // Split by either double newlines or single newlines in a list
-            values: root.fadeChunkSplitting ? root.shownText.split(/\n\n(?= {0,2})|\n(?= {0,2}[-\*])/g).filter(line => line.trim() !== "") : [root.shownText]
-            onValuesChanged: {
-                while (textLinesRepeater.textLineOpacities.length < values.length) {
-                    textLinesRepeater.textLineOpacities.push(root.messageData.done ? 1 : 0);
-                }
-            }
+        model: ListModel {
+            id: linesModel
         }
         delegate: Item {
             id: lineWrapper
             required property int index
-            required property string modelData
+            required property string lineText
             readonly property bool useEditable: root.editing || root.enableMouseSelection
 
             Layout.fillWidth: true
-            implicitHeight: useEditable ? textArea.implicitHeight : readOnlyText.implicitHeight
+            implicitHeight: useEditable && textAreaLoader.item ? textAreaLoader.item.implicitHeight : readOnlyText.implicitHeight
             visible: opacity > 0
-            opacity: fadeChunkSplitting ? (textLinesRepeater.textLineOpacities[index] ?? (root.messageData.done ? 1 : 0)) : 1
+            opacity: fadeChunkSplitting ? (textLinesRepeater.textLineOpacities[index] ?? ((root.messageData?.done ?? true) ? 1 : 0)) : 1
 
             Connections {
-                target: root.messageData
+                target: root.messageData ?? null
                 function onDoneChanged() {
-                    if (root.messageData.done) {
-                        textLinesRepeater.textLineOpacities[lineWrapper.index] = 1
-                    }
-                }
-            }
-            Connections {
-                target: textLinesRepeater.model
-                function onValuesChanged() {
-                    if (textLinesRepeater.model.values.length > lineWrapper.index + 1) {
+                    if (root.messageData?.done) {
                         textLinesRepeater.textLineOpacities[lineWrapper.index] = 1
                     }
                 }
             }
             Behavior on opacity {
-                animation: Appearance.animation.elementMoveFast.numberAnimation.createObject(this)
+                NumberAnimation {
+                    duration: Appearance.animation.elementMoveFast.duration
+                    easing.type: Appearance.animation.elementMoveFast.type
+                    easing.bezierCurve: Appearance.animation.elementMoveFast.bezierCurve
+                }
             }
 
             Text {
@@ -166,7 +187,7 @@ ColumnLayout {
                 color: root.messageData?.thinking ? Appearance.colors.colSubtext : Appearance.m3colors.m3onSurface
                 linkColor: Appearance.colors.colPrimary
                 textFormat: root.renderMarkdown ? Text.MarkdownText : Text.PlainText
-                text: lineWrapper.modelData
+                text: lineWrapper.lineText
 
                 onLinkActivated: (link) => {
                     Qt.openUrlExternally(link)
@@ -181,41 +202,45 @@ ColumnLayout {
                 }
             }
 
-            TextArea {
-                id: textArea
-                visible: lineWrapper.useEditable
+            Loader {
+                id: textAreaLoader
+                active: lineWrapper.useEditable
+                visible: active
                 anchors.left: parent.left
                 anchors.right: parent.right
-                padding: 0
-                readOnly: !root.editing
-                selectByMouse: lineWrapper.useEditable
-                renderType: Text.NativeRendering
-                font.family: Appearance.font.family.reading
-                font.hintingPreference: Font.PreferNoHinting
-                font.pixelSize: Appearance.font.pixelSize.normal
-                selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
-                selectionColor: Appearance.colors.colSecondaryContainer
-                wrapMode: TextEdit.Wrap
-                color: root.messageData?.thinking ? Appearance.colors.colSubtext : Appearance.m3colors.m3onSurface
-                palette.link: Appearance.colors.colPrimary
-                textFormat: root.renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
-                text: lineWrapper.modelData
+                sourceComponent: TextArea {
+                    id: textArea
+                    padding: 0
+                    readOnly: !root.editing
+                    selectByMouse: lineWrapper.useEditable
+                    renderType: Text.NativeRendering
+                    font.family: Appearance.font.family.reading
+                    font.hintingPreference: Font.PreferNoHinting
+                    font.pixelSize: Appearance.font.pixelSize.normal
+                    selectedTextColor: Appearance.m3colors.m3onSecondaryContainer
+                    selectionColor: Appearance.colors.colSecondaryContainer
+                    wrapMode: TextEdit.Wrap
+                    color: root.messageData?.thinking ? Appearance.colors.colSubtext : Appearance.m3colors.m3onSurface
+                    palette.link: Appearance.colors.colPrimary
+                    textFormat: root.renderMarkdown ? TextEdit.MarkdownText : TextEdit.PlainText
+                    text: lineWrapper.lineText
 
-                onTextChanged: {
-                    if (!root.editing) return
-                    root.segmentContent = text
-                }
+                    onTextChanged: {
+                        if (!root.editing) return
+                        root.segmentContent = text
+                    }
 
-                onLinkActivated: (link) => {
-                    Qt.openUrlExternally(link)
-                    GlobalStates.sidebarLeftOpen = false
-                }
+                    onLinkActivated: (link) => {
+                        Qt.openUrlExternally(link)
+                        GlobalStates.sidebarLeftOpen = false
+                    }
 
-                MouseArea {
-                    anchors.fill: parent
-                    acceptedButtons: Qt.NoButton
-                    hoverEnabled: true
-                    cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.NoButton
+                        hoverEnabled: true
+                        cursorShape: parent.hoveredLink !== "" ? Qt.PointingHandCursor : Qt.IBeamCursor
+                    }
                 }
             }
         }

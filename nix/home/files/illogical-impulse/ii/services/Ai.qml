@@ -20,9 +20,18 @@ Singleton {
 
     property Component aiMessageComponent: AiMessageData {}
     property Component aiModelComponent: AiModel {}
-    property Component fxStrategy: FxStrategy {}
+    property Component sophiaStrategy: SophiaStrategy {}
     readonly property string interfaceRole: "interface"
     readonly property string apiKeyEnvVarName: "API_KEY"
+    property bool voiceEnabled: Persistent.states?.ai?.voice ?? false
+
+    function setVoiceEnabled(enabled: bool) {
+        Persistent.states.ai.voice = enabled;
+    }
+
+    function toggleVoice() {
+        setVoiceEnabled(!voiceEnabled);
+    }
 
     signal responseFinished()
 
@@ -80,34 +89,34 @@ Singleton {
     // OpenAI: https://platform.openai.com/docs/guides/function-calling
     property string currentTool: "none"
     property var tools: {
-        "fx": {
+        "sophia": {
             "none": [],
         }
     }
-    property list<var> availableTools: Object.keys(root.tools["fx"])
+    property list<var> availableTools: Object.keys(root.tools["sophia"])
     property var toolDescriptions: {
-        "none": Translation.tr("Managed by fx")
+        "none": Translation.tr("Managed by Sophia")
     }
 
     property var models: Config.options.policies.ai === 2 ? {} : {
-        "fx": aiModelComponent.createObject(this, {
-            "name": "fx (gpt-6-luna)",
-            "icon": "ai-openai-symbolic",
-            "description": Translation.tr("Local | fx coding agent\nUses your configured ~/.fx/settings.json (codex2api/gpt-6-luna)."),
-            "homepage": "https://fx.sh",
-            "endpoint": "fx://ask",
-            "model": "fx",
+        "sophia": aiModelComponent.createObject(this, {
+            "name": "Sophia",
+            "icon": "",
+            "description": Translation.tr("Local | Sophia voice & chat agent\nConnects to ~/dev/assistant (sophia ask)."),
+            "homepage": "file:///home/veirt/dev/assistant",
+            "endpoint": "sophia://ask",
+            "model": "sophia",
             "requires_key": false,
-            "api_format": "fx",
+            "api_format": "sophia",
         }),
     }
     property var modelList: Object.keys(root.models)
-    property var currentModelId: "fx"
+    property var currentModelId: "sophia"
 
     property var apiStrategies: {
-        "fx": fxStrategy.createObject(this),
+        "sophia": sophiaStrategy.createObject(this),
     }
-    property ApiStrategy currentApiStrategy: apiStrategies["fx"]
+    property ApiStrategy currentApiStrategy: apiStrategies["sophia"]
 
     property string pendingFilePath: ""
 
@@ -187,8 +196,8 @@ Singleton {
             "done": true,
         });
         const id = idForMessage(aiMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = aiMessage;
+        root.messageIDs = [...root.messageIDs, id];
     }
 
     function removeMessage(index) {
@@ -312,6 +321,7 @@ Singleton {
         property ApiStrategy currentStrategy
 
         function markDone() {
+            if (!requester.message || requester.message.done) return;
             requester.message.done = true;
             if (root.postResponseHook) {
                 root.postResponseHook();
@@ -322,13 +332,14 @@ Singleton {
         }
 
         function makeRequest() {
+            if (requester.running) return;
             const model = models[currentModelId];
             requester.currentStrategy = root.currentApiStrategy;
             requester.currentStrategy.reset();
 
             const messageArray = root.messageIDs.map(id => root.messageByID[id]);
             const filteredMessageArray = messageArray.filter(message => message.role !== Ai.interfaceRole);
-            const data = root.currentApiStrategy.buildRequestData(model, filteredMessageArray, root.systemPrompt, root.temperature, root.tools["fx"][root.currentTool] ?? [], root.pendingFilePath);
+            const data = root.currentApiStrategy.buildRequestData(model, filteredMessageArray, root.systemPrompt, root.temperature, root.tools["sophia"][root.currentTool] ?? [], root.pendingFilePath);
 
             requester.message = root.aiMessageComponent.createObject(root, {
                 "role": "assistant",
@@ -339,26 +350,18 @@ Singleton {
                 "done": false,
             });
             const id = idForMessage(requester.message);
-            root.messageIDs = [...root.messageIDs, id];
             root.messageByID[id] = requester.message;
+            root.messageIDs = [...root.messageIDs, id];
 
             if (root.pendingFilePath && root.pendingFilePath.length > 0) {
                 requester.message.localFilePath = root.pendingFilePath;
                 root.pendingFilePath = "";
             }
 
-            const promptQuoted = CF.StringUtils.shellSingleQuoteEscape(data.prompt);
-            const scriptContent = `export PATH="$HOME/.local/bin:$PATH"\n`
-                + `if [ -z "\${CODEX2API_API_KEY:-}" ] && [ -r "$HOME/.fx/api_key" ]; then\n`
-                + `  CODEX2API_API_KEY="$(cat "$HOME/.fx/api_key")"\n`
-                + `  export CODEX2API_API_KEY\n`
-                + `fi\n`
-                + `FX_BIN="$(command -v fx || true)"\n`
-                + `if [ -z "$FX_BIN" ]; then\n`
-                + `  printf '%s\\n' "**Error**: fx binary not found in PATH"\n`
-                + `  exit 1\n`
-                + `fi\n`
-                + `exec "$FX_BIN" ask --no-save --full-access --no-color --timeout 30 -- '${promptQuoted}' </dev/null\n`;
+            const payloadJson = JSON.stringify(data.messages);
+            const payloadQuoted = CF.StringUtils.shellSingleQuoteEscape(payloadJson);
+            const speakFlag = root.voiceEnabled ? " --speak" : "";
+            const scriptContent = `cd "\${SOPHIA_DIR:-$HOME/dev/assistant}" && printf '%s' '${payloadQuoted}' | PATH="$HOME/.local/bin:$PATH" exec sophia ask --messages-stdin --json-events${speakFlag}`;
 
             requester.command = ["bash", "-c", scriptContent];
             requester.running = true;
@@ -460,8 +463,8 @@ Singleton {
     function addFunctionOutputMessage(name, output) {
         const aiMessage = createFunctionOutputMessage(name, output);
         const id = idForMessage(aiMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = aiMessage;
+        root.messageIDs = [...root.messageIDs, id];
     }
 
     function rejectCommand(message: AiMessageData) {
@@ -476,8 +479,8 @@ Singleton {
 
         const responseMessage = createFunctionOutputMessage(message.functionName, "", false);
         const id = idForMessage(responseMessage);
-        root.messageIDs = [...root.messageIDs, id];
         root.messageByID[id] = responseMessage;
+        root.messageIDs = [...root.messageIDs, id];
 
         commandExecutionProc.message = responseMessage;
         commandExecutionProc.baseMessageContent = responseMessage.content;

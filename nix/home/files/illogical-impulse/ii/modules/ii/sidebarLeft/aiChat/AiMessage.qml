@@ -24,7 +24,78 @@ Item {
     property bool renderMarkdown: true
     property bool editing: false
 
-    property list<var> messageBlocks: StringUtils.splitMarkdownBlocks(root.messageData?.content)
+    property bool hasCodeBlock: false
+
+    ListModel {
+        id: blocksModel
+    }
+
+    function syncBlocks() {
+        const rawBlocks = StringUtils.splitMarkdownBlocks(root.messageData?.content) || [];
+        let foundCode = false;
+        for (let i = 0; i < rawBlocks.length; i++) {
+            const raw = rawBlocks[i];
+            const b = {
+                type: raw.type ?? "text",
+                content: raw.content ?? "",
+                lang: raw.lang ?? "",
+                completed: Boolean(raw.completed)
+            };
+            if (b.type === "code") foundCode = true;
+            if (i < blocksModel.count) {
+                const existing = blocksModel.get(i);
+                if (existing.type === b.type) {
+                    if (existing.content !== b.content) blocksModel.setProperty(i, "content", b.content);
+                    if (existing.lang !== b.lang) blocksModel.setProperty(i, "lang", b.lang);
+                    if (existing.completed !== b.completed) blocksModel.setProperty(i, "completed", b.completed);
+                } else {
+                    blocksModel.set(i, b);
+                }
+            } else {
+                blocksModel.append(b);
+            }
+        }
+        while (blocksModel.count > rawBlocks.length) {
+            blocksModel.remove(blocksModel.count - 1);
+        }
+        if (root.hasCodeBlock !== foundCode) {
+            root.hasCodeBlock = foundCode;
+        }
+    }
+
+    Timer {
+        id: blockSyncTimer
+        interval: 50
+        repeat: false
+        onTriggered: root.syncBlocks()
+    }
+
+    Connections {
+        target: root.messageData ?? null
+        function onContentChanged() {
+            if (root.messageData?.done) {
+                root.syncBlocks();
+            } else if (!blockSyncTimer.running) {
+                blockSyncTimer.start();
+            }
+        }
+        function onDoneChanged() {
+            if (root.messageData?.done) {
+                blockSyncTimer.stop();
+                root.syncBlocks();
+            }
+        }
+    }
+
+    onMessageDataChanged: {
+        blockSyncTimer.stop();
+        syncBlocks();
+    }
+
+    Component.onCompleted: {
+        blockSyncTimer.stop();
+        syncBlocks();
+    }
 
     anchors.left: parent?.left
     anchors.right: parent?.right
@@ -107,7 +178,7 @@ Item {
                         visible: root.isAssistant && (Ai.models[messageData?.model]?.icon ?? "") !== ""
                         width: Appearance.font.pixelSize.small
                         height: Appearance.font.pixelSize.small
-                        source: root.isAssistant ? (Ai.models[messageData?.model]?.icon ?? "") : "desktop-symbolic"
+                        source: root.isAssistant ? ((Ai.models[messageData?.model]?.icon ?? "") || "desktop-symbolic") : "desktop-symbolic"
                         colorize: true
                         color: Appearance.colors.colSubtext
                     }
@@ -187,7 +258,7 @@ Item {
 
                 Loader {
                     Layout.fillWidth: true
-                    active: root.messageData?.localFilePath && root.messageData?.localFilePath.length > 0
+                    active: Boolean(root.messageData?.localFilePath && root.messageData.localFilePath.length > 0)
                     sourceComponent: AttachedFileIndicator {
                         filePath: root.messageData?.localFilePath
                         canRemove: false
@@ -211,45 +282,47 @@ Item {
                         FadeLoader {
                             id: loadingIndicatorLoader
                             anchors.centerIn: parent
-                            shown: (root.messageBlocks.length < 1) && (!root.messageData.done)
+                            shown: (blocksModel.count < 1) && !(root.messageData?.done ?? true)
                             sourceComponent: MaterialLoadingIndicator {
                                 loading: true
                             }
                         }
                     }
                     Repeater {
-                        model: ScriptModel {
-                            values: root.messageBlocks
-                        }
+                        model: blocksModel
                         delegate: DelegateChooser {
                             id: messageDelegate
                             role: "type"
 
                             DelegateChoice { roleValue: "code"; MessageCodeBlock {
+                                required property string content
+                                required property string lang
                                 editing: root.editing
                                 renderMarkdown: root.renderMarkdown
                                 enableMouseSelection: root.enableMouseSelection
-                                segmentContent: modelData.content
-                                segmentLang: modelData.lang
+                                segmentContent: content
+                                segmentLang: lang
                                 messageData: root.messageData
                             } }
                             DelegateChoice { roleValue: "think"; MessageThinkBlock {
+                                required property string content
+                                required completed
                                 editing: root.editing
                                 renderMarkdown: root.renderMarkdown
                                 enableMouseSelection: root.enableMouseSelection
-                                segmentContent: modelData.content
+                                segmentContent: content
                                 messageData: root.messageData
                                 done: root.messageData?.done ?? false
-                                completed: modelData.completed ?? false
                             } }
                             DelegateChoice { roleValue: "text"; MessageTextBlock {
+                                required property string content
                                 editing: root.editing
                                 renderMarkdown: root.renderMarkdown
                                 enableMouseSelection: root.enableMouseSelection
-                                segmentContent: modelData.content
+                                segmentContent: content
                                 messageData: root.messageData
                                 done: root.messageData?.done ?? false
-                                forceDisableChunkSplitting: root.messageData?.content.includes("```") ?? true
+                                forceDisableChunkSplitting: root.hasCodeBlock
                             } }
                         }
                     }

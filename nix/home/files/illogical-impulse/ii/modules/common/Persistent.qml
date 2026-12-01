@@ -59,8 +59,9 @@ Singleton {
             property string hyprlandInstanceSignature: ""
 
             property JsonObject ai: JsonObject {
-                property string model: "gemini-2.5-flash"
+                property string model: "sophia"
                 property real temperature: 0.5
+                property bool voice: false
             }
 
             property JsonObject cheatsheet: JsonObject {

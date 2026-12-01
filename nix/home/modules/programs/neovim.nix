@@ -1,5 +1,6 @@
-{ ... }:
+{ config, ... }:
 
 {
-  xdg.configFile."nvim".source = ../../files/nvim/config;
+  xdg.configFile."nvim".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dotfiles/nix/home/files/nvim/config";
 }

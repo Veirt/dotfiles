@@ -2,7 +2,8 @@
 set -euo pipefail
 
 dotfiles_dir="${DOTFILES_DIR:-$HOME/.dotfiles}"
-mise_config="$dotfiles_dir/nix/home/files/mise/config.toml"
+mise_dir="$dotfiles_dir/nix/home/files/mise"
+mise_config="$mise_dir/config.toml"
 flake_dir="$dotfiles_dir/nix"
 
 if [[ ! -f "$mise_config" || ! -f "$flake_dir/flake.nix" ]]; then
@@ -11,7 +12,10 @@ if [[ ! -f "$mise_config" || ! -f "$flake_dir/flake.nix" ]]; then
 fi
 
 echo "Upgrading global Mise tools..."
-MISE_CONFIG_FILE="$mise_config" mise upgrade --global --bump "$@"
+MISE_CONFIG_DIR="$mise_dir" mise upgrade --global --bump "$@"
+
+echo "Updating global Mise lockfile..."
+MISE_CONFIG_DIR="$mise_dir" mise lock --global
 
 echo "Activating updated Mise config..."
 home-manager switch --flake "path:$flake_dir#freya"

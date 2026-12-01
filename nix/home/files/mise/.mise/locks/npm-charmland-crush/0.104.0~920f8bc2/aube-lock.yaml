@@ -9,13 +9,13 @@ importers:
   .:
     dependencies:
       '@charmland/crush':
-        specifier: 0.103.0
-        version: 0.103.0
+        specifier: 0.104.0
+        version: 0.104.0
 
 packages:
 
-  '@charmland/crush@0.103.0':
-    resolution: {integrity: sha512-NunmVWm6rgyksncH9Q/u1AlYswdFOuTIdwPPyguYnrghc4KAEm8h2bKZest2Ac3XtCtyi5XfG7YJ7u6c9MAI1Q==}
+  '@charmland/crush@0.104.0':
+    resolution: {integrity: sha512-Y/B631k8Xdv3JU88bO8qcdPytjVzo40xh3h9qPWlJJu15VYX11+IPLvQACE21WZz/AIKg1x2kWHMQMj6UZW0YQ==}
     hasBin: true
 
   '@isaacs/fs-minipass@4.0.1':
@@ -56,8 +56,8 @@ packages:
   inherits@2.0.4:
     resolution: {integrity: sha512-k/vGaX4/Yla3WzyMCvTQOXYeIHvqOKtnqBduzTHpzpQZzAskKMhZ2K+EnBiSM9zGSoIFeMpXKxa4dYeZIQqewQ==}
 
-  ip-address@10.7.6:
-    resolution: {integrity: sha512-00LYkM6byILa9eQIx6qoaXCM40xTLd56AZ4vyaPW3YTyb49VZYPo5xsiAq4tuQ54GH4R7gVdYScJ1B7B77PuTg==}
+  ip-address@10.7.7:
+    resolution: {integrity: sha512-He15rAs4jip5AEAz7XM9L+S6Y8LBMIDj6YewbYuJfmDnOCKWb+3TLOGnHFBTAIW7wpm5ohtZ+Xyo5PEaG+O2vQ==}
     engines: {node: '>= 12'}
 
   isarray@1.0.0:
@@ -136,7 +136,7 @@ packages:
 
 snapshots:
 
-  '@charmland/crush@0.103.0':
+  '@charmland/crush@0.104.0':
     dependencies:
       http-proxy-agent: 9.1.0
       https-proxy-agent: 9.1.0
@@ -184,7 +184,7 @@ snapshots:
 
   inherits@2.0.4: {}
 
-  ip-address@10.7.6: {}
+  ip-address@10.7.7: {}
 
   isarray@1.0.0: {}
 
@@ -241,7 +241,7 @@ snapshots:
 
   socks@2.8.11:
     dependencies:
-      ip-address: 10.7.6
+      ip-address: 10.7.7
       smart-buffer: 4.2.0
 
   string_decoder@1.1.1:

@@ -50,6 +50,13 @@ Item {
                 Ai.clearMessages();
             }
         },
+        {
+            name: "voice",
+            description: Translation.tr("Toggle spoken voice output"),
+            execute: () => {
+                Ai.toggleVoice();
+            }
+        },
     ]
 
     function handleInput(inputText) {
@@ -157,8 +164,8 @@ Item {
                 z: 2
                 shown: Ai.messageIDs.length === 0
                 icon: "neurology"
-                title: Translation.tr("Large language models")
-                description: Translation.tr("Type /key to get started with online models\nCtrl+O to expand sidebar\nCtrl+P to pin sidebar\nCtrl+D to detach sidebar")
+                title: Translation.tr("Sophia")
+                description: Translation.tr("Toggle Voice below to hear replies spoken aloud\nCtrl+O to expand sidebar\nCtrl+P to pin sidebar\nCtrl+D to detach sidebar")
                 shape: MaterialShape.Shape.PixelCircle
             }
 
@@ -277,7 +284,7 @@ Item {
                         wrapMode: TextArea.Wrap
                         padding: 10
                         color: activeFocus ? Appearance.m3colors.m3onSurface : Appearance.m3colors.m3onSurfaceVariant
-                        placeholderText: Translation.tr('Message the model... "%1" for commands').arg(root.commandPrefix)
+                        placeholderText: Translation.tr('Message Sophia... "%1" for commands').arg(root.commandPrefix)
 
                         background: null
 
@@ -415,9 +422,48 @@ Item {
 
                 ApiInputBoxIndicator {
                     // Model indicator
-                    icon: "api"
+                    icon: "neurology"
                     text: Ai.getModel().name
-                    tooltipText: Translation.tr("Current model: %1").arg(Ai.getModel().name)
+                    tooltipText: Translation.tr("Current agent: %1").arg(Ai.getModel().name)
+                }
+
+                StyledText {
+                    font.pixelSize: Appearance.font.pixelSize.large
+                    color: Appearance.colors.colOnLayer1
+                    text: "•"
+                }
+
+                MouseArea {
+                    id: voiceCheckMouseArea
+                    implicitWidth: voiceCheckRow.implicitWidth + 8
+                    Layout.fillHeight: true
+                    hoverEnabled: true
+                    PointingHandInteraction {}
+                    onClicked: Ai.toggleVoice()
+
+                    RowLayout {
+                        id: voiceCheckRow
+                        anchors.centerIn: parent
+                        spacing: 4
+
+                        MaterialSymbol {
+                            iconSize: Appearance.font.pixelSize.normal
+                            color: Ai.voiceEnabled ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer1
+                            text: Ai.voiceEnabled ? "check_box" : "check_box_outline_blank"
+                        }
+
+                        StyledText {
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Ai.voiceEnabled ? Appearance.m3colors.m3onSurface : Appearance.colors.colOnLayer1
+                            text: Translation.tr("Voice")
+                        }
+                    }
+
+                    StyledToolTip {
+                        extraVisibleCondition: false
+                        alternativeVisibleCondition: voiceCheckMouseArea.containsMouse
+                        text: Translation.tr("Speak Sophia's replies aloud via TTS")
+                    }
                 }
 
                 Item {
