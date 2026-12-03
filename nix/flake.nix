@@ -36,7 +36,17 @@
         ];
         extraSpecialArgs = { inherit inputs; };
       };
+      pkgsUnstable = inputs.nixpkgs-unstable.legacyPackages.${system};
     in {
+      devShells.${system}.quickshell = pkgsUnstable.mkShell {
+        packages = with pkgsUnstable; [
+          (import ./home/files/illogical-impulse/package.nix { pkgs = pkgsUnstable; inherit pkgsUnstable; })
+          quickshell
+          sway
+          grim
+        ];
+      };
+
       homeConfigurations = {
         minerva = mkHome {
           username = "veirt";

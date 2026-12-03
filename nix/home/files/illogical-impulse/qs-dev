@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if (( $# > 1 )); then
+    echo 'Usage: qs-dev [path/to/candidate-ii]' >&2
+    exit 2
+fi
+here=$(cd -- "$(dirname -- "$0")" && pwd -P)
+source_dir=$(realpath -- "${1:-$here/ii}")
+[[ -f $source_dir/shell.qml ]] || { echo "No shell.qml in $source_dir" >&2; exit 2; }
+for cmd in bwrap sway mango-ii qs dbus-run-session grim timeout; do
+    command -v "$cmd" >/dev/null || { echo "Required: $cmd" >&2; exit 2; }
+done
+wrapper=$(realpath -- "$(command -v mango-ii)")
+compositor_bin=$(realpath -- "$(command -v sway)")
+capture_bin=$(realpath -- "$(command -v grim)")
+qs_bin=$(realpath -- "$(command -v qs)")
+[[ $wrapper == /nix/store/* && $compositor_bin == /nix/store/* ]] || {
+    echo 'Run inside the Nix quickshell dev shell for mango-ii and sway' >&2
+    exit 2
+}
+
+umask 077
+artifacts=$(git -C "$here" rev-parse --show-toplevel)/.artifacts/quickshell
+mkdir -p -- "$artifacts"
+run=$(mktemp -d "$artifacts/run.XXXXXXXX")
+scratch=$(mktemp -d)
+trap 'find "$scratch" -depth -delete' EXIT
+mkdir -p "$scratch"/{home,runtime}
+printf 'dev:x:%s:%s:Quickshell dev:/scratch/home:/bin/bash\n' "$(id -u)" "$(id -g)" > "$scratch/passwd"
+printf 'dev:x:%s:\n' "$(id -g)" > "$scratch/group"
+printf 'xwayland disable\noutput HEADLESS-1 resolution 1280x800\n' > "$scratch/sway.conf"
+printf 'Evidence: %s\n' "$run"
+printf 'source=%s\nwrapper=%s\n' "$source_dir" "$wrapper" > "$run/input.txt"
+
+if timeout -k 2s 35s bwrap --unshare-all --die-with-parent --clearenv \
+    --setenv HOME /scratch/home --setenv XDG_RUNTIME_DIR /scratch/runtime \
+    --setenv PATH /usr/bin:/bin --setenv LANG C.UTF-8 --setenv TZ UTC \
+    --setenv WLR_BACKENDS headless --setenv WLR_RENDERER pixman --setenv WLR_HEADLESS_OUTPUTS 1 \
+    --setenv QT_QPA_PLATFORM wayland --setenv QT_QUICK_BACKEND software \
+    --setenv QS_CONFIG_PATH /candidate/shell.qml --setenv QS_DISABLE_FILE_WATCHER 1 \
+    --proc /proc --dev /dev --tmpfs /tmp \
+    --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 \
+    --ro-bind-try /etc/ld.so.cache /etc/ld.so.cache --ro-bind-try /etc/fonts /etc/fonts \
+    --ro-bind "$scratch/passwd" /etc/passwd --ro-bind "$scratch/group" /etc/group \
+    --ro-bind /nix/store /nix/store --ro-bind "$source_dir" /candidate \
+    --bind "$scratch" /scratch --bind "$run" /evidence \
+    -- dbus-run-session -- bash -sex -- "$wrapper" "$compositor_bin" "$capture_bin" "$qs_bin" > "$run/driver.log" 2>&1 <<'DRIVER'
+wrapper=$1
+sway=$2
+grim=$3
+qs=$4
+test ! -e /run/dbus/system_bus_socket
+test ! -e /dev/dri
+test -z "$DISPLAY$WAYLAND_DISPLAY"
+"$sway" --version
+"$wrapper" --version
+"$sway" -c /scratch/sway.conf > /evidence/sway.log 2>&1 &
+compositor=$!
+for ((i=0; i<50; i++)); do
+    for socket in "$XDG_RUNTIME_DIR"/wayland-*; do
+        if [[ -S $socket ]]; then
+            export WAYLAND_DISPLAY=$(basename "$socket")
+            break 2
+        fi
+    done
+    if ! kill -0 "$compositor"; then echo 'Sway exited before opening a Wayland socket' >&2; exit 1; fi
+    sleep .1
+done
+: "${WAYLAND_DISPLAY:?headless Sway never opened its socket}"
+
+"$wrapper" --no-color --log-times > /evidence/qs.log 2>&1 &
+pid=$!
+trap 'status=$?; if (( status != 0 )); then ps -L -p "$pid" -o pid,tid,stat,time,wchan:28,comm > /evidence/threads.txt || :; fi' EXIT
+ipc() { timeout -k .5s 1s env -u QS_CONFIG_PATH "$qs" ipc --pid "$pid" "$@"; }
+for ((i=0; i<30; i++)); do
+    if ipc show > /evidence/ipc.txt 2>&1 && grep -q '^target sidebarLeft$' /evidence/ipc.txt; then
+        break
+    fi
+    if ! kill -0 "$pid"; then echo 'Quickshell exited before registering sidebarLeft' >&2; exit 1; fi
+    sleep .2
+done
+grep -q '^target sidebarLeft$' /evidence/ipc.txt || { echo 'sidebarLeft did not become ready' >&2; exit 1; }
+capture() { timeout -k .5s 2s "$grim" -g '0,80 250x250' "/evidence/$1.png"; }
+capture closed
+ipc call sidebarLeft open
+wait_for_capture() {
+    local name=$1 expectation=$2 attempt result
+    for ((attempt=0; attempt<12; attempt++)); do
+        capture "$name" || return
+        result=different
+        if cmp -s /evidence/closed.png "/evidence/$name.png"; then result=same; fi
+        if [[ $result == "$expectation" ]]; then return 0; fi
+        sleep .1
+    done
+    echo "$name: expected pixels $expectation relative to closed.png" >&2
+    return 1
+}
+wait_for_capture opened different
+ipc call sidebarLeft close
+wait_for_capture closed-again same
+ipc show > /evidence/ipc-after.txt
+grep -q '^target sidebarLeft$' /evidence/ipc-after.txt
+DRIVER
+then
+    echo 'PASS: sidebar opened, closed, and remained responsive'
+else
+    status=$?
+    printf 'FAIL: exit %s; see driver.log, qs.log and sway.log in %s\n' "$status" "$run" >&2
+    tail -n 8 "$run/driver.log" >&2
+    exit "$status"
+fi
