@@ -11,14 +11,28 @@ if [[ ! -f "$mise_config" || ! -f "$flake_dir/flake.nix" ]]; then
   exit 1
 fi
 
+cd "$HOME"
+
 echo "Upgrading global Mise tools..."
-MISE_CONFIG_DIR="$mise_dir" mise upgrade --global --bump "$@"
+MISE_CONFIG_DIR="$mise_dir" MISE_LOCKED=false mise upgrade --global --bump "$@"
 
 echo "Updating global Mise lockfile..."
-MISE_CONFIG_DIR="$mise_dir" mise lock --global
+MISE_CONFIG_DIR="$mise_dir" MISE_LOCKED=false mise lock --global
+
+echo "Installing configured tools from the updated lockfile..."
+MISE_CONFIG_DIR="$mise_dir" mise --locked install
+
+check_missing() {
+  local missing
+  missing=$(mise ls --global --missing) || return 1
+  if [[ -n "$missing" ]]; then
+    printf 'Missing global mise tools:\n%s\n' "$missing" >&2
+    return 1
+  fi
+}
+
+MISE_CONFIG_DIR="$mise_dir" check_missing
 
 echo "Activating updated Mise config..."
 home-manager switch --flake "path:$flake_dir#freya"
-
-echo "Installing configured tools from the lockfile..."
-mise --locked install
+check_missing

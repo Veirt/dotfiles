@@ -9,5 +9,6 @@
     ../modules/applications/nautilus.nix
     ../modules/applications/system-tools.nix
     ../modules/development
+    ../modules/development/android.nix
   ];
 }

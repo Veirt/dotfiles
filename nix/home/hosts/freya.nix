@@ -44,6 +44,7 @@ in
     (pkgsUnstable.tesseract.override { enableLanguages = [ "eng" "ind" "jpn" "osd" ]; })
     pkgsUnstable.obs-studio
     pkgsUnstable.pavucontrol
+    pkgsUnstable.picard
     pkgsUnstable.nmap
     pkgsUnstable.tcpdump
     pkgsUnstable.iperf3
@@ -51,6 +52,10 @@ in
     pkgsUnstable.prometheus-node-exporter
     nbfcLinux
     wlScreenrec
+    (pkgs.runCommand "consolas" { } ''
+      mkdir -p $out/share/fonts/truetype
+      cp ${pkgs.vista-fonts}/share/fonts/truetype/consola*.ttf $out/share/fonts/truetype/
+    '')
     pkgs.noto-fonts-color-emoji
     pkgs.noto-fonts-cjk-sans
     pkgs.noto-fonts-cjk-serif
@@ -91,7 +96,12 @@ in
     text = ''
       #!/bin/sh
       export LIBVA_DRIVER_NAME=iHD
-      exec /usr/bin/google-chrome-stable --ozone-platform=wayland "$@"
+      exec /usr/bin/google-chrome-stable \
+        --ozone-platform=wayland \
+        --enable-features=AcceleratedVideoDecodeLinuxGL,AcceleratedVideoDecodeLinuxZeroCopyGL,VaapiIgnoreDriverChecks,UseMultiPlaneFormatForHardwareVideo \
+        --enable-gpu-rasterization \
+        --enable-zero-copy \
+        "$@"
     '';
   };
 

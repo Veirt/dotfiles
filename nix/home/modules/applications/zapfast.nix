@@ -3,14 +3,14 @@
 let
   zapfast = pkgs.stdenvNoCC.mkDerivation {
     pname = "zapfast";
-    version = "0.21.1";
+    version = "0.22.0";
 
     src = pkgs.fetchurl {
-      url = "https://github.com/crmne/zapfast/releases/download/v0.21.1/zapfast-v0.21.1-x86_64-unknown-linux-gnu.tar.gz";
-      hash = "sha256-x+5vg3BxWKSbiXCkwjbczI4dP52IrHP/g5uI8h5dAVA=";
+      url = "https://github.com/crmne/zapfast/releases/download/v0.22.0/zapfast-v0.22.0-x86_64-unknown-linux-gnu.tar.gz";
+      hash = "sha256-nZfqfHhikvmrQmKgzH/aBkZAYByRt9iCjO1od16jFYw=";
     };
 
-    sourceRoot = "zapfast-v0.21.1-x86_64-unknown-linux-gnu";
+    sourceRoot = "zapfast-v0.22.0-x86_64-unknown-linux-gnu";
 
     installPhase = ''
       runHook preInstall

@@ -10,6 +10,7 @@
     (pkgsUnstable.callPackage ./ketch-package.nix { })
   ] ++ (with pkgs; [
     jq
+    qpdf
     unzip
     zoxide
     fzf

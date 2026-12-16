@@ -16,5 +16,6 @@
       executable = true;
     };
     ".local/bin/toggle-touchpad".source = ../../files/wayland/bin/toggle-touchpad;
+    ".local/share/fonts/MonotypeCorsiva.ttf".source = ../../files/fonts/MonotypeCorsiva.ttf;
   };
 }

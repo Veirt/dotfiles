@@ -39,6 +39,7 @@ in
     with pkgs;
     [
       pkgsUnstable.mailspring
+      pkgsUnstable.scrcpy
 
       brightnessctl
       pamixer
@@ -73,7 +74,7 @@ in
 
   home.sessionVariables = {
     TERMINAL = "foot";
-    BROWSER = "firefox";
+    BROWSER = "google-chrome-stable";
     GUIFM = "nautilus";
     TUIFM = "yazi";
 

@@ -2,6 +2,10 @@ function q --argument-names prompt
     pi -p "$prompt"
 end
 
+if not contains no-query-term $fish_features
+    set -Ua fish_features no-query-term
+end
+
 function source_local_env --argument-names envfile
     if not test -f $envfile
         return
