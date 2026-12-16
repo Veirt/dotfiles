@@ -6,14 +6,14 @@
 
 let
   pname = "moznion-cccc";
-  version = "1.10.1";
+  version = "1.10.3";
 in
 stdenvNoCC.mkDerivation {
   inherit pname version;
 
   src = fetchurl {
     url = "https://github.com/moznion/cccc/releases/download/v${version}/cccc-v${version}-x86_64-unknown-linux-musl.tar.gz";
-    hash = "sha256-6jvS3iK+hN/1csH6e0vXtznw9822FYXrE4RLgPYaxhA=";
+    hash = "sha256-l7L/mxIzY5R46Dm7s8YUmg1QspxFFO4yxO+sjlBzFUs=";
   };
 
   sourceRoot = ".";

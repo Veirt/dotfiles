@@ -6,14 +6,14 @@
 
 let
   pname = "ketch";
-  version = "0.21.1";
+  version = "0.22.1";
 in
 stdenvNoCC.mkDerivation {
   inherit pname version;
 
   src = fetchurl {
     url = "https://github.com/1broseidon/ketch/releases/download/v${version}/ketch_${version}_linux_x86_64.tar.gz";
-    hash = "sha256-1+jALsi8QbkwYLc6fO13PZ9ZIUcvT6yo66mYX8iYykg=";
+    hash = "sha256-hkflgYqY+/cWCVjMsURUNZpQNJlARgRvxyZuB/x2IP8=";
   };
 
   sourceRoot = ".";

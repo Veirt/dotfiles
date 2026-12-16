@@ -9,10 +9,10 @@
 }:
 let
   pname = "openbot";
-  version = "0.88.0";
+  version = "0.90.0";
   src = fetchurl {
     url = "https://github.com/nightly-labs/openbot/releases/download/v${version}/OpenBot-${version}-x86_64.AppImage";
-    hash = "sha256-nTQUJTyGSGT1J3fguAP3szWhSbzCwnnnmyxc7CI0Myo=";
+    hash = "sha256-c45ne5mdFVSW8IqEBQQyjz5Ik9U+TYE0zKJwMreWtJM=";
   };
   meta = {
     description = "Local-first multi-agent desktop workspace";

@@ -89,6 +89,54 @@ in
 
   xdg.configFile."freya/login.sh".source = ../files/freya/login.sh;
 
+  home.file.".local/bin/freya-wayvnc" = {
+    executable = true;
+    text = ''
+      #!/bin/sh
+      set -eu
+
+      find_lan_ip() {
+        ip -4 -o addr show 2>/dev/null | awk '$4 ~ /^192\.168\.1\./ { sub(/\/.*/, "", $4); print $4; exit }'
+      }
+
+      has_hdmi() {
+        if command -v mmsg >/dev/null 2>&1; then
+          if command -v jq >/dev/null 2>&1; then
+            mmsg get all-monitors 2>/dev/null | jq -e '.monitors[] | select(.name == "HDMI-A-1" and .active)' >/dev/null 2>&1 && return 0
+          else
+            mmsg get all-monitors 2>/dev/null | grep -q '"name":"HDMI-A-1"' && return 0
+          fi
+        fi
+        if command -v wlr-randr >/dev/null 2>&1; then
+          wlr-randr 2>/dev/null | awk '/^HDMI-A-1([[:space:]]|$)/ { found=1; next } found && /^[^[:space:]]/ { found=0 } found && /Enabled: yes/ { ok=1 } END { exit !ok }' && return 0
+        fi
+        return 1
+      }
+
+      ip_addr=""
+      i=0
+      while [ "$i" -lt 15 ]; do
+        ip_addr=$(find_lan_ip || true)
+        [ -n "$ip_addr" ] && break
+        i=$((i + 1))
+        sleep 2
+      done
+
+      if [ -z "$ip_addr" ]; then
+        echo "freya-wayvnc: no 192.168.1.0/24 address found; not starting wayvnc" >&2
+        exit 0
+      fi
+
+      output="eDP-1"
+      if has_hdmi; then
+        output="HDMI-A-1"
+      fi
+
+      mkdir -p "$HOME/.local/state"
+      exec wayvnc --output="$output" "$ip_addr" >>"$HOME/.local/state/wayvnc.log" 2>&1
+    '';
+  };
+
   # Gentoo's Chrome launcher does not read chrome-flags.conf.
   xdg.configFile."chrome-flags.conf".enable = false;
   home.file.".local/bin/google-chrome-stable" = {

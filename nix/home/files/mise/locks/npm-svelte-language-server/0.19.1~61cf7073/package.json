@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "@oh-my-pi/pi-coding-agent": "19.2.1"
+    "svelte-language-server": "0.19.1"
   }
 }

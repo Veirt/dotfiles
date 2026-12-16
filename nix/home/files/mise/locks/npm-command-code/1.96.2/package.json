@@ -2,6 +2,6 @@
   "name": "mise-npm-install",
   "private": true,
   "dependencies": {
-    "@charmland/crush": "0.104.0"
+    "command-code": "1.96.2"
   }
 }
